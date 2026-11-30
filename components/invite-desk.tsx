@@ -13,9 +13,9 @@ const qrOptions = {
   color: { dark: "#2B221C", light: "#F6F0E6" },
 };
 
-function guestUrl(origin: string, token: string) {
+function invitationUrl(origin: string) {
   const url = new URL("/", origin);
-  url.searchParams.set("guest", token);
+  url.searchParams.set("invitation", "1");
   return url.toString();
 }
 
@@ -28,26 +28,18 @@ function download(dataUrl: string, filename: string) {
   anchor.remove();
 }
 
-function fileSlug(name: string) {
-  const slug = name
-    .toLowerCase()
-    .replace(/[^a-z0-9]+/g, "-")
-    .replace(/^-|-$/g, "");
-  return slug || "guest";
-}
-
 export function InviteDesk({ initial }: { initial: HostInvite[] }) {
   const [invites, setInvites] = useState(initial);
   const [draft, setDraft] = useState<string[]>([""]);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
-  const [made, setMade] = useState<{ name: string; url: string; image: string } | null>(null);
+  const [added, setAdded] = useState("");
   const [siteUrl, setSiteUrl] = useState("");
   const [siteQr, setSiteQr] = useState("");
   const [pendingDelete, setPendingDelete] = useState<string | null>(null);
 
   useEffect(() => {
-    const url = `${window.location.origin}/`;
+    const url = invitationUrl(window.location.origin);
     setSiteUrl(url);
     QRCode.toDataURL(url, qrOptions)
       .then(setSiteQr)
@@ -56,12 +48,6 @@ export function InviteDesk({ initial }: { initial: HostInvite[] }) {
 
   const attending = invites.filter((invite) => invite.responded);
   const names = attending.flatMap((invite) => invite.names);
-
-  async function codeFor(token: string) {
-    const url = guestUrl(window.location.origin, token);
-    const image = await QRCode.toDataURL(url, qrOptions);
-    return { url, image };
-  }
 
   async function make(event: React.FormEvent) {
     event.preventDefault();
@@ -87,28 +73,17 @@ export function InviteDesk({ initial }: { initial: HostInvite[] }) {
         invite?: HostInvite;
         invites?: HostInvite[];
       } | null;
-      if (!res.ok || !data?.invite?.token) {
-        setError(data?.error || "Could not make that invitation.");
+      if (!res.ok || !data?.invite) {
+        setError(data?.error || "Could not add that name.");
         return;
       }
       if (data.invites) setInvites(data.invites);
-      const drawn = await codeFor(data.invite.token);
-      setMade({ name: data.invite.name, ...drawn });
+      setAdded(data.invite.name);
       setDraft([""]);
     } catch {
-      setError("Could not make that invitation.");
+      setError("Could not add that name.");
     } finally {
       setBusy(false);
-    }
-  }
-
-  async function downloadGuest(invite: HostInvite) {
-    setError("");
-    try {
-      const drawn = await codeFor(invite.token);
-      download(drawn.image, `ying-kel-${fileSlug(invite.name)}.png`);
-    } catch {
-      setError("Could not download that code.");
     }
   }
 
@@ -128,7 +103,7 @@ export function InviteDesk({ initial }: { initial: HostInvite[] }) {
       }
       setInvites(data.invites);
       setPendingDelete(null);
-      if (made?.name === invite.name) setMade(null);
+      if (added === invite.name) setAdded("");
     } catch {
       setError("Could not remove that invitation.");
     } finally {
@@ -173,8 +148,8 @@ export function InviteDesk({ initial }: { initial: HostInvite[] }) {
       )}
 
       <form className="add-form" onSubmit={make}>
-        <h3>An invitation</h3>
-        <p className="rsvp-note">Add one name, or add a second. One code covers that invitation.</p>
+        <h3>The list</h3>
+        <p className="rsvp-note">Add one full name, or add a second. These are the only names that can reply.</p>
         {draft.map((value, index) => (
           <label key={index}>
             <span>{index === 0 ? "Name" : "Second name"}</span>
@@ -201,7 +176,7 @@ export function InviteDesk({ initial }: { initial: HostInvite[] }) {
             </button>
           )}
           <button className="button" type="submit" disabled={busy}>
-            {busy ? "Making" : "Make a code"}
+            {busy ? "Adding" : "Add to the list"}
           </button>
         </div>
       </form>
@@ -210,20 +185,7 @@ export function InviteDesk({ initial }: { initial: HostInvite[] }) {
           {error}
         </p>
       ) : null}
-      {made ? (
-        <div className="qr-panel">
-          <img src={made.image} alt={`QR code for ${made.name}`} width={220} height={220} />
-          <div>
-            <p>
-              <strong>{made.name}</strong>
-            </p>
-            <p className="qr-url">{made.url}</p>
-            <button type="button" className="button" onClick={() => download(made.image, `ying-kel-${fileSlug(made.name)}.png`)}>
-              Download QR
-            </button>
-          </div>
-        </div>
-      ) : null}
+      {added ? <p className="rsvp-note">{added} is on the list.</p> : null}
 
       {invites.length ? (
         <ul className="rsvp-list invite-codes">
@@ -234,9 +196,6 @@ export function InviteDesk({ initial }: { initial: HostInvite[] }) {
                 <span>{invite.responded ? " · replied" : " · waiting"}</span>
               </p>
               <span className="row-actions">
-                <button type="button" className="text-button" onClick={() => downloadGuest(invite)}>
-                  Download QR
-                </button>
                 <button type="button" className="text-button danger" onClick={() => remove(invite)} disabled={busy}>
                   {pendingDelete === invite.id ? "Confirm delete" : "Delete"}
                 </button>
@@ -249,7 +208,7 @@ export function InviteDesk({ initial }: { initial: HostInvite[] }) {
       <div className="qr-panel general-qr">
         <div>
           <h3>The invitation</h3>
-          <p className="rsvp-note">One code for the wedding site, separate from each guest&apos;s code.</p>
+          <p className="rsvp-note">One code. It opens the website. A guest types their full name, and the reply opens only if that name is on this list.</p>
           {siteUrl ? <p className="qr-url">{siteUrl}</p> : null}
           {siteQr ? (
             <button type="button" className="button" onClick={() => download(siteQr, "ying-kel-invitation.png")}>

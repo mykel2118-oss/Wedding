@@ -29,11 +29,13 @@ export function RsvpCard({
   name,
   partyNames,
   savedNames,
+  fromInvitation = false,
 }: {
   token: string | null;
   name: string | null;
   partyNames: string[] | null;
   savedNames: string[] | null;
+  fromInvitation?: boolean;
 }) {
   const replied = Boolean(savedNames && savedNames.length);
   const invited = invitedPeople(partyNames, name);
@@ -44,12 +46,41 @@ export function RsvpCard({
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [editing, setEditing] = useState(false);
+  const [lookup, setLookup] = useState("");
   const [done, setDone] = useState<{ names: string[]; headcount: number } | null>(
     saved.length ? { names: saved, headcount: saved.length } : null,
   );
 
   function chosenNames(flags = coming) {
     return invited.filter((_, index) => flags[index]);
+  }
+
+  async function findName(event: React.FormEvent) {
+    event.preventDefault();
+    const typed = lookup.trim();
+    if (!typed) {
+      setError("Type your full name.");
+      return;
+    }
+    setBusy(true);
+    setError("");
+    try {
+      const res = await fetch("/api/invitation-name", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ name: typed }),
+      });
+      const data = (await res.json().catch(() => null)) as { error?: string; token?: string } | null;
+      if (!res.ok || !data?.token) {
+        setError(data?.error || "That name is not on the invitation list.");
+        return;
+      }
+      window.location.assign(`/?guest=${encodeURIComponent(data.token)}`);
+    } catch {
+      setError("Could not open that reply.");
+    } finally {
+      setBusy(false);
+    }
   }
 
   async function submit(event: React.FormEvent) {
@@ -98,7 +129,7 @@ export function RsvpCard({
           </button>
         </div>
       ) : (
-        <form onSubmit={submit}>
+        <form onSubmit={token && name ? submit : findName}>
           {token && name ? (
             <>
               <p className="invite-name">{name}</p>
@@ -142,13 +173,30 @@ export function RsvpCard({
               </div>
             </>
           ) : (
+            fromInvitation ? (
             <>
+              <p className="rsvp-note">Type your full name, as it is written on the invitation list.</p>
               <label>
-                <span>Your name</span>
-                <input type="text" name="guest-name" value="" readOnly placeholder="On your invitation" aria-readonly="true" />
+                <span>Full name</span>
+                <input
+                  type="text"
+                  name="invitation-name"
+                  value={lookup}
+                  maxLength={60}
+                  autoComplete="name"
+                  required
+                  onChange={(event) => setLookup(event.target.value)}
+                />
               </label>
-              <p className="rsvp-note">Open the personal note from your invitation. Your name will already be written here.</p>
+              <div className="rsvp-actions">
+                <button className="button" type="submit" disabled={busy}>
+                  {busy ? "Checking" : "Continue"}
+                </button>
+              </div>
             </>
+          ) : (
+            <p className="rsvp-note">Scan the invitation to reply.</p>
+          )
           )}
           {error ? (
             <p className="form-error" role="alert">
