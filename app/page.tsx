@@ -58,9 +58,10 @@ const STORY = [
   },
 ];
 
-export default async function HomePage({ searchParams }: { searchParams: Promise<{ guest?: string }> }) {
+export default async function HomePage({ searchParams }: { searchParams: Promise<{ guest?: string; invitation?: string }> }) {
   const params = await searchParams;
   const token = typeof params.guest === "string" ? params.guest : "";
+  const fromInvitation = params.invitation === "1";
   const parsed = token ? readGuest(token) : null;
   if (parsed) {
     try {
@@ -129,6 +130,7 @@ export default async function HomePage({ searchParams }: { searchParams: Promise
             name={parsed?.name ?? null}
             partyNames={parsed?.party.length ? parsed.party : null}
             savedNames={guest?.names ?? null}
+            fromInvitation={fromInvitation && !parsed}
           />
           <SaveTheDate />
           <section className="seat-card">
