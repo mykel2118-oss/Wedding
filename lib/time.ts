@@ -5,6 +5,17 @@ export function weddingTargetMs(now = Date.now()): number {
   return zonedTimeToUtc(2027, 4, 9, 0, 0, 0, WEDDING_TIME_ZONE, now);
 }
 
+/** Guest photographs stay off the public site until this instant. April 10, 2027 is PDT (UTC-7). */
+export function guestPhotosPublicMs(now = Date.now()): number {
+  return zonedTimeToUtc(2027, 4, 10, 0, 0, 0, WEDDING_TIME_ZONE, now);
+}
+
+export function guestPhotosArePublic(now = Date.now()): boolean {
+  if (process.env.VERCEL !== "1" && process.env.GUEST_PHOTOS_PUBLIC === "1") return true;
+  if (process.env.VERCEL !== "1" && process.env.GUEST_PHOTOS_PUBLIC === "0") return false;
+  return now >= guestPhotosPublicMs(now);
+}
+
 export type CountdownParts = {
   days: number;
   hours: number;

@@ -96,9 +96,10 @@ export function GuestDesk({ initial }: { initial: GuestPhoto[] }) {
     <section className="desk-section" id="guest-photos">
       <h2>Guest photographs</h2>
       <p>
-        Print this code for the wedding. A guest scans it, the camera opens in the browser, and they can use the back
-        camera or the front camera. Warm, Vintage, and Normal are on the camera. The photograph lands on Guest photos,
-        with their name underneath.
+        Print this code for the wedding. A guest scans it, types their first name and last name, and the camera opens
+        in the browser. They can use the back camera or the front camera. Warm, Vintage, and Normal are on the camera.
+        Each person can take 20 photographs. The photographs show here right away. Guest photos on the website shows
+        them on April 10, 2027, with their name underneath.
       </p>
       {note ? <p className="form-note">{note}</p> : null}
       {error ? (

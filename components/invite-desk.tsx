@@ -51,13 +51,13 @@ export function InviteDesk({ initial }: { initial: HostInvite[] }) {
 
   async function make(event: React.FormEvent) {
     event.preventDefault();
-    const names = draft.map((item) => item.trim());
-    if (!names[0]) {
-      setError("Enter a guest name.");
+    const people = draft.map((item) => item.trim()).filter(Boolean);
+    if (!people.length) {
+      setError("Enter a first name and last name.");
       return;
     }
-    if (names.length > 1 && !names[1]) {
-      setError("Enter the second name, or leave the invitation as one name.");
+    if (draft.some((item) => !item.trim())) {
+      setError("Fill in every name, or remove the empty line.");
       return;
     }
     setBusy(true);
@@ -66,7 +66,7 @@ export function InviteDesk({ initial }: { initial: HostInvite[] }) {
       const res = await fetch("/api/invites", {
         method: "POST",
         headers: { "content-type": "application/json" },
-        body: JSON.stringify({ names: names.filter(Boolean) }),
+        body: JSON.stringify({ names: people }),
       });
       const data = (await res.json().catch(() => null)) as {
         error?: string;
@@ -149,32 +149,37 @@ export function InviteDesk({ initial }: { initial: HostInvite[] }) {
 
       <form className="add-form" onSubmit={make}>
         <h3>The list</h3>
-        <p className="rsvp-note">Add one full name, or add a second. These are the only names that can reply.</p>
+        <p className="rsvp-note">Add every first name and last name on this invitation. These are the only names that can reply.</p>
         {draft.map((value, index) => (
-          <label key={index}>
-            <span>{index === 0 ? "Name" : "Second name"}</span>
-            <input
-              type="text"
-              value={value}
-              maxLength={60}
-              onChange={(event) => {
-                const next = draft.slice();
-                next[index] = event.target.value;
-                setDraft(next);
-              }}
-            />
-          </label>
+          <div className="draft-name" key={index}>
+            <label>
+              <span>{index === 0 ? "First name and last name" : `Person ${index + 1}`}</span>
+              <input
+                type="text"
+                value={value}
+                maxLength={60}
+                onChange={(event) => {
+                  const next = draft.slice();
+                  next[index] = event.target.value;
+                  setDraft(next);
+                }}
+              />
+            </label>
+            {draft.length > 1 ? (
+              <button
+                type="button"
+                className="text-button"
+                onClick={() => setDraft(draft.filter((_, at) => at !== index))}
+              >
+                Remove
+              </button>
+            ) : null}
+          </div>
         ))}
         <div className="add-row">
-          {draft.length < 2 ? (
-            <button type="button" className="button" onClick={() => setDraft([...draft, ""])}>
-              Add
-            </button>
-          ) : (
-            <button type="button" className="text-button" onClick={() => setDraft(draft.slice(0, 1))}>
-              Remove second name
-            </button>
-          )}
+          <button type="button" className="button" onClick={() => setDraft([...draft, ""])}>
+            Add
+          </button>
           <button className="button" type="submit" disabled={busy}>
             {busy ? "Adding" : "Add to the list"}
           </button>
@@ -208,7 +213,7 @@ export function InviteDesk({ initial }: { initial: HostInvite[] }) {
       <div className="qr-panel general-qr">
         <div>
           <h3>The invitation</h3>
-          <p className="rsvp-note">One code. It opens the website. A guest types their full name, and the reply opens only if that name is on this list.</p>
+          <p className="rsvp-note">One code. It opens the website. A guest types their first name and last name, and the reply opens only if that name is on this list.</p>
           {siteUrl ? <p className="qr-url">{siteUrl}</p> : null}
           {siteQr ? (
             <button type="button" className="button" onClick={() => download(siteQr, "ying-kel-invitation.png")}>

@@ -63,19 +63,19 @@ export default async function HomePage({ searchParams }: { searchParams: Promise
   const token = typeof params.guest === "string" ? params.guest : "";
   const fromInvitation = params.invitation === "1";
   const parsed = token ? readGuest(token) : null;
-  if (parsed) {
-    try {
-      await ensureInvite(parsed.id, parsed.name, parsed.party);
-    } catch {
-      /* the invitation can still open */
-    }
-  }
   let guest: Awaited<ReturnType<typeof getInvite>> = null;
   if (parsed) {
     try {
       guest = await getInvite(parsed.id);
+      if (!guest && parsed.party.length) {
+        await ensureInvite(parsed.id, parsed.name, parsed.party);
+        guest = await getInvite(parsed.id);
+      } else if (guest) {
+        await ensureInvite(parsed.id, guest.name, guest.party);
+        guest = await getInvite(parsed.id);
+      }
     } catch {
-      guest = null;
+      guest = guest ?? null;
     }
   }
   let items: MediaItem[] = [];
@@ -126,9 +126,9 @@ export default async function HomePage({ searchParams }: { searchParams: Promise
             <span>{WEDDING_PLACE}</span>
           </p>
           <RsvpCard
-            token={parsed ? token : null}
-            name={parsed?.name ?? null}
-            partyNames={parsed?.party.length ? parsed.party : null}
+            token={guest ? token : parsed && parsed.party.length ? token : null}
+            name={guest?.name ?? parsed?.name ?? null}
+            partyNames={guest?.party.length ? guest.party : parsed?.party.length ? parsed.party : null}
             savedNames={guest?.names ?? null}
             fromInvitation={fromInvitation && !parsed}
           />

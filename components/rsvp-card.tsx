@@ -9,7 +9,7 @@ function listNames(names: string[]) {
 }
 
 function invitedPeople(partyNames: string[] | null, name: string | null) {
-  return (partyNames?.length ? partyNames : name ? [name] : []).slice(0, 2);
+  return partyNames?.length ? partyNames : name ? [name] : [];
 }
 
 function comingSeed(invited: string[], savedNames: string[] | null, replied: boolean) {
@@ -46,6 +46,7 @@ export function RsvpCard({
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [editing, setEditing] = useState(false);
+  const [confirmDelete, setConfirmDelete] = useState(false);
   const [lookup, setLookup] = useState("");
   const [done, setDone] = useState<{ names: string[]; headcount: number } | null>(
     saved.length ? { names: saved, headcount: saved.length } : null,
@@ -59,7 +60,7 @@ export function RsvpCard({
     event.preventDefault();
     const typed = lookup.trim();
     if (!typed) {
-      setError("Type your full name.");
+      setError("Type your first name and last name.");
       return;
     }
     setBusy(true);
@@ -107,8 +108,39 @@ export function RsvpCard({
       setDone({ names: data.names, headcount: data.headcount });
       setComing(comingSeed(invited, data.names, true));
       setEditing(false);
+      setConfirmDelete(false);
     } catch {
       setError("Could not save that reply.");
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function removeReply() {
+    if (!token) return;
+    if (!confirmDelete) {
+      setConfirmDelete(true);
+      return;
+    }
+    setBusy(true);
+    setError("");
+    try {
+      const res = await fetch("/api/rsvp", {
+        method: "DELETE",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ token }),
+      });
+      const data = (await res.json().catch(() => null)) as { error?: string } | null;
+      if (!res.ok) {
+        setError(data?.error || "Could not delete that reply.");
+        return;
+      }
+      setDone(null);
+      setEditing(false);
+      setConfirmDelete(false);
+      setComing(invited.map(() => true));
+    } catch {
+      setError("Could not delete that reply.");
     } finally {
       setBusy(false);
     }
@@ -124,9 +156,24 @@ export function RsvpCard({
           <p className="rsvp-done">
             You already replied. {done.headcount} {done.headcount === 1 ? "person" : "people"}: {listNames(done.names)}.
           </p>
-          <button type="button" className="button" onClick={() => setEditing(true)}>
-            Edit reply
-          </button>
+          <div className="rsvp-actions">
+            <button type="button" className="button" onClick={() => setEditing(true)}>
+              Edit reply
+            </button>
+            <button type="button" className="text-button danger" onClick={() => void removeReply()} disabled={busy}>
+              {confirmDelete ? "Confirm delete" : "Delete RSVP"}
+            </button>
+            {confirmDelete ? (
+              <button type="button" className="text-button" onClick={() => setConfirmDelete(false)} disabled={busy}>
+                Keep reply
+              </button>
+            ) : null}
+          </div>
+          {error ? (
+            <p className="form-error" role="alert">
+              {error}
+            </p>
+          ) : null}
         </div>
       ) : (
         <form onSubmit={token && name ? submit : findName}>
@@ -172,12 +219,11 @@ export function RsvpCard({
                 ) : null}
               </div>
             </>
-          ) : (
-            fromInvitation ? (
+          ) : fromInvitation ? (
             <>
-              <p className="rsvp-note">Type your full name, as it is written on the invitation list.</p>
+              <p className="rsvp-note">Type your first name and last name, as it is written on the invitation list.</p>
               <label>
-                <span>Full name</span>
+                <span>First name and last name</span>
                 <input
                   type="text"
                   name="invitation-name"
@@ -196,7 +242,6 @@ export function RsvpCard({
             </>
           ) : (
             <p className="rsvp-note">Scan the invitation to reply.</p>
-          )
           )}
           {error ? (
             <p className="form-error" role="alert">
