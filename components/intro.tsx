@@ -8,8 +8,7 @@ const DOCK_MS = 980;
 const GUEST_DOCK_MS = 1700;
 
 function introKey() {
-  const guest = new URLSearchParams(window.location.search).get("guest");
-  return `yk-intro:${guest || "home"}`;
+  return "yk-intro:home";
 }
 
 export function Intro() {
