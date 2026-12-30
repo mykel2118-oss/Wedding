@@ -1,9 +1,11 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { redirect } from "next/navigation";
 import { SeatNameForm } from "@/components/seat-name-form";
 import { SeatViewer } from "@/components/seat-viewer";
 import { rateLimit, readSession } from "@/lib/auth";
 import { ensureInvite, listInvites } from "@/lib/db";
+import { GUEST_SEATING } from "@/lib/guest-seating";
 import { readGuest } from "@/lib/guest-token";
 import { readLive } from "@/lib/live";
 import { MARK } from "@/lib/mark";
@@ -20,6 +22,7 @@ export const metadata: Metadata = {
 export default async function SeatsPage({ searchParams }: { searchParams: Promise<{ guest?: string; name?: string }> }) {
   const params = await searchParams;
   const token = typeof params.guest === "string" ? params.guest : "";
+  if (!GUEST_SEATING) redirect(token ? `/?guest=${encodeURIComponent(token)}` : "/");
   const parsed = token ? readGuest(token) : null;
   const query = typeof params.name === "string" ? params.name.replace(/\s+/g, " ").trim().slice(0, 60) : "";
   const session = await readSession();

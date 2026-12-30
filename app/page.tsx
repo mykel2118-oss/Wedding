@@ -8,6 +8,7 @@ import { RsvpCard } from "@/components/rsvp-card";
 import { SaveTheDate } from "@/components/save-the-date";
 import { SeatNameForm } from "@/components/seat-name-form";
 import { ensureInvite, getHome, getInvite, listMedia } from "@/lib/db";
+import { GUEST_SEATING } from "@/lib/guest-seating";
 import { readGuest } from "@/lib/guest-token";
 import { emptyHome, readLive } from "@/lib/live";
 import { MARK, WEDDING_LABEL, WEDDING_PLACE, WEDDING_WEEKDAY } from "@/lib/mark";
@@ -88,7 +89,7 @@ export default async function HomePage({ searchParams }: { searchParams: Promise
     home = emptyHome();
   }
   let seatLines: { name: string; place: string; pieceId: string }[] = [];
-  if (parsed) {
+  if (GUEST_SEATING && parsed) {
     try {
       seatLines = seatsFor((await readLive()).seating, parsed.id).map((row) => ({
         name: row.name,
@@ -133,25 +134,27 @@ export default async function HomePage({ searchParams }: { searchParams: Promise
             fromInvitation={fromInvitation && !parsed}
           />
           <SaveTheDate />
-          <section className="seat-card">
-            <h2>Where you will sit</h2>
-            {seatLines.length ? (
-              <ul className="seat-lines">
-                {seatLines.map((line) => (
-                  <li key={`${line.pieceId}-${line.name}`}>
-                    <strong>{line.name}</strong>
-                    <span>{line.place}</span>
-                  </li>
-                ))}
-              </ul>
-            ) : (
-              <p className="seat-card-note">Open this on the day of the wedding. Your table and chair will be here then.</p>
-            )}
-            <SeatNameForm />
-            <Link className="button" href={parsed ? `/seats?guest=${encodeURIComponent(token)}` : "/seats"}>
-              See the map
-            </Link>
-          </section>
+          {GUEST_SEATING ? (
+            <section className="seat-card">
+              <h2>Where you will sit</h2>
+              {seatLines.length ? (
+                <ul className="seat-lines">
+                  {seatLines.map((line) => (
+                    <li key={`${line.pieceId}-${line.name}`}>
+                      <strong>{line.name}</strong>
+                      <span>{line.place}</span>
+                    </li>
+                  ))}
+                </ul>
+              ) : (
+                <p className="seat-card-note">Open this on the day of the wedding. Your table and chair will be here then.</p>
+              )}
+              <SeatNameForm />
+              <Link className="button" href={parsed ? `/seats?guest=${encodeURIComponent(token)}` : "/seats"}>
+                See the map
+              </Link>
+            </section>
+          ) : null}
           <p className="lede">A private book of dating, the long middle, and the evening that became an engagement.</p>
         </div>
         <figure className="hero-photo">
