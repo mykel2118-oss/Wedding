@@ -31,7 +31,7 @@ export type HomeDetails = {
 export type InviteRecord = {
   id: string;
   name: string;
-  /** The one or two names on this invitation. */
+  /** Every name on this invitation. */
   party: string[];
   names: string[];
   responded: boolean;

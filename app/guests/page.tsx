@@ -1,7 +1,8 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { listGuestPhotos } from "@/lib/guest-photos";
+import { listPublicGuestPhotos } from "@/lib/guest-photos";
 import { MARK } from "@/lib/mark";
+import { guestPhotosArePublic } from "@/lib/time";
 
 export const dynamic = "force-dynamic";
 export const runtime = "nodejs";
@@ -14,11 +15,14 @@ export const metadata: Metadata = {
 export default async function GuestsPage({ searchParams }: { searchParams: Promise<{ guest?: string }> }) {
   const params = await searchParams;
   const token = typeof params.guest === "string" ? params.guest : "";
-  let photos: Awaited<ReturnType<typeof listGuestPhotos>> = [];
-  try {
-    photos = await listGuestPhotos();
-  } catch {
-    photos = [];
+  const open = guestPhotosArePublic();
+  let photos: Awaited<ReturnType<typeof listPublicGuestPhotos>> = [];
+  if (open) {
+    try {
+      photos = await listPublicGuestPhotos();
+    } catch {
+      photos = [];
+    }
   }
   const cameraHref = token ? `/camera?guest=${encodeURIComponent(token)}` : "/camera";
   return (
@@ -27,7 +31,11 @@ export default async function GuestsPage({ searchParams }: { searchParams: Promi
         <header className="section-head">
           <div>
             <h1>Guest photos</h1>
-            <p className="section-note">Photographs from the people who were invited.</p>
+            <p className="section-note">
+              {open
+                ? "Photographs from the people who were invited."
+                : "The photographs will be available on April 10, 2027. You can still take photographs now."}
+            </p>
           </div>
         </header>
         <p className="guest-camera-link">
@@ -35,7 +43,9 @@ export default async function GuestsPage({ searchParams }: { searchParams: Promi
             Take a photograph
           </Link>
         </p>
-        {photos.length === 0 ? (
+        {!open ? (
+          <p className="empty-line">The photographs will be available on April 10, 2027.</p>
+        ) : photos.length === 0 ? (
           <p className="empty-line">None yet. They will gather here from the wedding.</p>
         ) : (
           <ul className="guest-grid">

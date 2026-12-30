@@ -52,6 +52,8 @@ export type LiveGuestPhoto = {
   height: number | null;
   sortOrder: number;
   createdAt: string;
+  inviteId?: string;
+  person?: string;
 };
 
 export type LiveState = {
@@ -133,7 +135,7 @@ function asHome(value: unknown): HomeDetails {
 
 export function guestName(value: unknown): string {
   if (typeof value !== "string") return "";
-  return value.replace(/[<>]/g, "").replace(/[\u0000-\u001f]/g, "").replace(/\s+/g, " ").trim().slice(0, 40);
+  return value.replace(/[<>]/g, "").replace(/[\u0000-\u001f]/g, "").replace(/\s+/g, " ").trim().slice(0, 60);
 }
 
 function asGuestPhoto(value: unknown): LiveGuestPhoto | null {
@@ -143,6 +145,10 @@ function asGuestPhoto(value: unknown): LiveGuestPhoto | null {
   const remoteUrl = safeRemote(typeof row.remoteUrl === "string" ? row.remoteUrl : null);
   const name = guestName(row.name);
   if (!remoteUrl || !name) return null;
+  const inviteId = typeof row.inviteId === "string" && /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(row.inviteId)
+    ? row.inviteId
+    : undefined;
+  const person = guestName(row.person) || undefined;
   return {
     id: row.id,
     name,
@@ -151,6 +157,8 @@ function asGuestPhoto(value: unknown): LiveGuestPhoto | null {
     height: typeof row.height === "number" && Number.isFinite(row.height) ? Math.round(row.height) : null,
     sortOrder: typeof row.sortOrder === "number" && Number.isFinite(row.sortOrder) ? Math.round(row.sortOrder) : 0,
     createdAt: typeof row.createdAt === "string" ? row.createdAt.slice(0, 40) : "",
+    ...(inviteId ? { inviteId } : {}),
+    ...(person ? { person } : {}),
   };
 }
 

@@ -3,7 +3,7 @@ import fs from "node:fs";
 import { DatabaseSync } from "node:sqlite";
 import { mirrorDurable, restoreDurable } from "./durable";
 import { changeLive, mediaKeepingDeletions, posterSrc, readLive, safeRemote, type LiveMedia, type LiveState } from "./live";
-import { cleanLabel, cleanName, invitationLines } from "./names";
+import { cleanLabel, cleanName, invitationLines, uniqueParty } from "./names";
 import { DB_PATH, DATA_DIR, MEDIA_DIR, SEED_PATH } from "./paths";
 import { storyBanner, storyFeatures } from "./features";
 import type { HomeDetails, InviteRecord, MediaItem, MediaKind } from "./types";
@@ -353,11 +353,9 @@ export function dataDir(): string {
 const INVITE_ID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 function partyOf(invite: { name: string; party?: string[] }): string[] {
-  const listed = Array.isArray(invite.party)
-    ? invite.party.map((item) => cleanName(item)).filter((item): item is string => Boolean(item)).slice(0, 2)
-    : [];
+  const listed = uniqueParty(invite.party);
   if (listed.length) return listed;
-  const name = cleanLabel(invite.name) || cleanName(invite.name);
+  const name = cleanName(invite.name) || cleanLabel(invite.name);
   return name ? [name] : [];
 }
 
@@ -380,7 +378,7 @@ function invitesFrom(state: LiveState): InviteRecord[] {
 }
 
 export async function createInvite(partyInput: string[]): Promise<InviteRecord> {
-  const party = partyInput.map((item) => cleanName(item)).filter((item): item is string => Boolean(item)).slice(0, 2);
+  const party = uniqueParty(partyInput);
   const lines = invitationLines(party);
   if (!lines.label) throw new Error("Enter a guest name.");
   const id = crypto.randomUUID();
@@ -395,13 +393,16 @@ export async function createInvite(partyInput: string[]): Promise<InviteRecord> 
 
 export async function ensureInvite(id: string, name: string, partyInput?: string[]): Promise<void> {
   const clean = cleanLabel(name);
-  const party = (partyInput ?? []).map((item) => cleanName(item)).filter((item): item is string => Boolean(item)).slice(0, 2);
+  const party = uniqueParty(partyInput ?? []);
   if (!clean || !INVITE_ID.test(id)) throw new Error("bad invite");
   const now = new Date().toISOString();
   let already = false;
+  let exists = false;
   try {
     const state = await readLive();
-    already = Boolean(state.invites.find((invite) => invite.id === id)?.openedAt);
+    const found = state.invites.find((invite) => invite.id === id);
+    exists = Boolean(found);
+    already = Boolean(found?.openedAt);
   } catch {
     already = false;
   }
@@ -412,22 +413,24 @@ export async function ensureInvite(id: string, name: string, partyInput?: string
         if (!existing.openedAt) existing.openedAt = now;
         return;
       }
-      state.invites.push({ id, name: clean, party: party.length ? party : [clean], createdAt: now, openedAt: now });
+      if (!party.length) return;
+      state.invites.push({ id, name: clean, party, createdAt: now, openedAt: now });
     });
   }
+  if (!exists && !party.length) return;
   const db = getDb();
   const existing = db.prepare("SELECT id FROM invites WHERE id = ?").get(id);
   if (!existing) db.prepare("INSERT INTO invites (id, name, created_at) VALUES (?, ?, ?)").run(id, clean, now);
   remember();
 }
 
-export async function getInvite(id: string): Promise<{ id: string; name: string; names: string[] | null } | null> {
+export async function getInvite(id: string): Promise<{ id: string; name: string; party: string[]; names: string[] | null } | null> {
   if (!INVITE_ID.test(id)) return null;
   const state = await shared();
   const invite = state.invites.find((item) => item.id === id);
   if (!invite) return null;
   const reply = state.rsvps.find((row) => row.inviteId === id);
-  return { id: invite.id, name: invite.name, names: reply ? reply.names : null };
+  return { id: invite.id, name: invite.name, party: partyOf(invite), names: reply ? reply.names : null };
 }
 
 export async function saveRsvp(inviteId: string, names: string[]): Promise<{ name: string; names: string[]; headcount: number } | null> {
@@ -454,6 +457,19 @@ export async function saveRsvp(inviteId: string, names: string[]): Promise<{ nam
     .run(inviteId, JSON.stringify(names), now);
   remember();
   return { name: invite.name, names, headcount: names.length };
+}
+
+export async function deleteRsvp(inviteId: string): Promise<boolean> {
+  if (!INVITE_ID.test(inviteId)) return false;
+  const invite = await getInvite(inviteId);
+  if (!invite) return false;
+  await editCatalog((state) => {
+    state.rsvps = state.rsvps.filter((reply) => reply.inviteId !== inviteId);
+  });
+  getDb().prepare("DELETE FROM rsvps WHERE invite_id = ?").run(inviteId);
+  remember();
+  const still = await getInvite(inviteId);
+  return Boolean(still && still.names === null);
 }
 
 export async function deleteInvite(id: string): Promise<boolean> {

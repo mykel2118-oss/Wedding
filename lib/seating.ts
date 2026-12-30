@@ -136,7 +136,12 @@ export function seatGroups(invites: { id: string; party: string[]; names: string
     if (!names.length) continue;
     const lasts = names.map(lastName);
     const shared = lasts.every((item) => sameName(item, lasts[0]));
-    groups.push({ inviteId: invite.id, label: shared ? `${lasts[0]} Family` : names.join(" and "), names });
+    const label = shared
+      ? `${lasts[0]} Family`
+      : names.length <= 2
+        ? names.join(" and ")
+        : `${names[0]} and ${names.length - 1} others`;
+    groups.push({ inviteId: invite.id, label, names });
   }
   return groups;
 }

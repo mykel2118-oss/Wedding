@@ -2,7 +2,7 @@ import { NextResponse } from "next/server";
 import { rateLimit, readSession, sameOrigin } from "@/lib/auth";
 import { attendance, createInvite, listInvites } from "@/lib/db";
 import { signGuest } from "@/lib/guest-token";
-import { cleanName } from "@/lib/names";
+import { uniqueParty } from "@/lib/names";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -37,12 +37,10 @@ export async function POST(req: Request) {
     return NextResponse.json({ error: "Enter a guest name." }, { status: 400 });
   }
   const raw = Array.isArray(body.names) ? body.names : [body.name];
-  const party = raw.map((item) => cleanName(item)).filter((item): item is string => Boolean(item)).slice(0, 2);
-  if (!party.length || party.length !== raw.filter((item) => typeof item === "string" && item.trim()).length) {
-    return NextResponse.json({ error: "Enter a guest name." }, { status: 400 });
-  }
-  if (raw.filter((item) => typeof item === "string").length > 2) {
-    return NextResponse.json({ error: "An invitation can have two names." }, { status: 400 });
+  const typed = raw.filter((item) => typeof item === "string" && item.trim());
+  const party = uniqueParty(raw);
+  if (!party.length || party.length !== typed.length) {
+    return NextResponse.json({ error: "Enter each first name and last name." }, { status: 400 });
   }
 
   const invite = await createInvite(party);

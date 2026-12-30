@@ -1,12 +1,15 @@
 import crypto from "node:crypto";
-import { cleanLabel, cleanName } from "./names";
+import { cleanLabel, cleanName, uniqueParty } from "./names";
 
 const SECRET = "e37f8882808a217c1b5f338c0b3562e9cf6b64522a436b622c4c5fa78c30bfcc";
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
+/** Compact token: the invitation id is enough. Party is read from the stored invitation. */
 export function signGuest(id: string, name: string, party?: string[]): string {
-  const people = (party?.length ? party : [name]).slice(0, 2);
-  const body = Buffer.from(JSON.stringify({ id, name, party: people }), "utf8").toString("base64url");
+  const people = uniqueParty(party?.length ? party : [name]);
+  const payload: { id: string; name: string; party?: string[] } = { id, name };
+  if (people.length && people.length <= 2) payload.party = people;
+  const body = Buffer.from(JSON.stringify(payload), "utf8").toString("base64url");
   const sig = crypto.createHmac("sha256", SECRET).update(body).digest("base64url");
   return `${body}.${sig}`;
 }
@@ -26,12 +29,10 @@ export function readGuest(token: string): { id: string; name: string; party: str
       name?: unknown;
       party?: unknown;
     };
-    const party = Array.isArray(payload.party)
-      ? payload.party.map((item) => cleanName(item)).filter((item): item is string => Boolean(item)).slice(0, 2)
-      : [];
-    const name = cleanLabel(payload.name) || (party.length ? party.join(" and ") : null);
+    const party = uniqueParty(payload.party);
+    const name = cleanLabel(payload.name) || (party.length ? party[0] : null) || cleanName(payload.name);
     if (!name || typeof payload.id !== "string" || !UUID.test(payload.id)) return null;
-    return { id: payload.id, name, party: party.length ? party : [name] };
+    return { id: payload.id, name, party };
   } catch {
     return null;
   }

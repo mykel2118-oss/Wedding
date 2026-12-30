@@ -27,7 +27,7 @@ export async function POST(req: Request) {
   }
 
   const name = cleanName(body.name);
-  if (!name) return NextResponse.json({ error: "Type your full name." }, { status: 400 });
+  if (!name) return NextResponse.json({ error: "Type your first name and last name." }, { status: 400 });
 
   let invites: Awaited<ReturnType<typeof listInvites>> = [];
   try {
@@ -45,5 +45,8 @@ export async function POST(req: Request) {
   }
 
   const invite = match.invite;
-  return NextResponse.json({ token: signGuest(invite.id, invite.name, invite.party) });
+  return NextResponse.json({
+    token: signGuest(invite.id, invite.name, invite.party),
+    party: invite.party,
+  });
 }
