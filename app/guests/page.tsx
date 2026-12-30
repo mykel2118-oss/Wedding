@@ -34,7 +34,7 @@ export default async function GuestsPage({ searchParams }: { searchParams: Promi
             <p className="section-note">
               {open
                 ? "Photographs from the people who were invited."
-                : "The photographs will be available on April 10, 2027. You can still take photographs now."}
+                : "You can still take photographs now."}
             </p>
           </div>
         </header>
