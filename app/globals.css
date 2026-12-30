@@ -1092,29 +1092,26 @@ input:focus { outline: none; border-bottom-color: var(--espresso); }
   cursor: pointer;
   min-height: 44px;
 }
-.camera-view { position: relative; min-height: 0; background: #140f0c; }
+.camera-view { position: relative; min-height: 0; background: #140f0c; isolation: isolate; }
 .camera-view video {
   display: block;
   width: 100%;
   height: 100%;
   object-fit: cover;
   background: #140f0c;
+  position: relative;
+  z-index: 0;
 }
 .camera-view video.is-mirror { transform: scaleX(-1); }
-.camera-count {
+.camera-flash {
   position: absolute;
   inset: 0;
-  display: grid;
-  place-items: center;
-  margin: 0;
-  color: #f6f0e6;
-  font-family: var(--font-ui), sans-serif;
-  font-size: clamp(4.5rem, 18vw, 8rem);
-  font-weight: 300;
-  letter-spacing: -0.04em;
-  text-shadow: 0 8px 28px rgba(0, 0, 0, 0.45);
+  z-index: 4;
+  background: #fff;
   pointer-events: none;
+  transform: translateZ(0);
 }
+.camera-flash[hidden] { display: none !important; }
 .camera-remaining {
   margin: 0;
   font-family: var(--font-ui), sans-serif;
@@ -1134,19 +1131,23 @@ input:focus { outline: none; border-bottom-color: var(--espresso); }
   gap: 0.6rem;
   align-items: end;
 }
-.camera-saved {
-  position: absolute;
-  left: 50%;
-  top: 1.2rem;
-  margin: 0;
-  transform: translateX(-50%);
-  padding: 0.4rem 0.8rem;
-  background: rgba(246, 240, 230, 0.92);
-  color: var(--espresso);
-  font-family: var(--font-ui), sans-serif;
-  font-size: 0.72rem;
-  letter-spacing: 0.16em;
-  text-transform: uppercase;
+.camera-shot-meta {
+  display: flex;
+  align-items: center;
+  gap: 0.55rem;
+  min-width: 0;
+}
+.camera-thumb {
+  width: 42px;
+  height: 42px;
+  object-fit: cover;
+  border-radius: 8px;
+  background: #2a221c;
+  flex: none;
+}
+.camera-thumb.is-empty {
+  display: block;
+  border: 1px solid rgba(246, 240, 230, 0.18);
 }
 .camera-filters {
   display: flex;
@@ -1189,6 +1190,11 @@ input:focus { outline: none; border-bottom-color: var(--espresso); }
   background: transparent;
   box-shadow: inset 0 0 0 5px #140f0c;
   cursor: pointer;
+  touch-action: manipulation;
+}
+.camera-shutter.is-pressed {
+  transform: scale(0.92);
+  background: rgba(246, 240, 230, 0.28);
 }
 .camera-shutter:disabled, .camera-side:disabled { opacity: 0.4; cursor: default; }
 .camera-byline, .camera-error {

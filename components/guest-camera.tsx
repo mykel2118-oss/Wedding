@@ -7,9 +7,17 @@ const TOKEN_KEY = "yk-camera-token";
 const PERSON_KEY = "yk-camera-person";
 const MAX_EDGE = 1600;
 const PHOTO_LIMIT = 20;
+const SHOT_GAP_MS = 280;
 
 type Facing = "environment" | "user";
 type Look = "warm" | "vintage" | "normal";
+type SaveStatus = "" | "saving" | "saved";
+
+type QueuedShot = {
+  canvas: HTMLCanvasElement;
+  token: string;
+  person: string;
+};
 
 const LOOKS: { id: Look; label: string; filter: string }[] = [
   { id: "warm", label: "Warm", filter: "sepia(0.25) saturate(1.35) brightness(1.06) contrast(1.04)" },
@@ -48,43 +56,49 @@ async function shrinkCanvas(canvas: HTMLCanvasElement) {
   return blob;
 }
 
-function drawCover(
-  source: CanvasImageSource,
-  sourceWidth: number,
-  sourceHeight: number,
-  mirror: boolean,
-  filter: string,
-) {
+function prepareCanvas(sourceWidth: number, sourceHeight: number, filter: string) {
   const scale = Math.min(1, MAX_EDGE / Math.max(sourceWidth, sourceHeight));
   const canvas = document.createElement("canvas");
   canvas.width = Math.max(1, Math.round(sourceWidth * scale));
   canvas.height = Math.max(1, Math.round(sourceHeight * scale));
   const ctx = canvas.getContext("2d", { alpha: false });
   if (!ctx) return null;
-  const paint = () => {
-    ctx.setTransform(1, 0, 0, 1, 0, 0);
-    if (mirror) {
-      ctx.translate(canvas.width, 0);
-      ctx.scale(-1, 1);
-    }
-    ctx.drawImage(source, 0, 0, canvas.width, canvas.height);
-  };
   if (filter && filter !== "none") {
     try {
       ctx.filter = filter;
-      paint();
     } catch {
       ctx.filter = "none";
-      paint();
     }
-  } else {
-    paint();
   }
+  return { canvas, ctx };
+}
+
+function paintFrame(
+  ctx: CanvasRenderingContext2D,
+  canvas: HTMLCanvasElement,
+  source: CanvasImageSource,
+  mirror: boolean,
+) {
+  ctx.setTransform(1, 0, 0, 1, 0, 0);
+  if (mirror) {
+    ctx.translate(canvas.width, 0);
+    ctx.scale(-1, 1);
+  }
+  ctx.drawImage(source, 0, 0, canvas.width, canvas.height);
+}
+
+function copyCanvas(source: HTMLCanvasElement) {
+  const canvas = document.createElement("canvas");
+  canvas.width = source.width;
+  canvas.height = source.height;
+  const ctx = canvas.getContext("2d", { alpha: false });
+  if (!ctx) return null;
+  ctx.drawImage(source, 0, 0);
   return canvas;
 }
 
-function wait(ms: number) {
-  return new Promise((resolve) => window.setTimeout(resolve, ms));
+function personKey(token: string, person: string) {
+  return `${token}\n${person.trim().toLowerCase()}`;
 }
 
 export function GuestCamera({
@@ -108,15 +122,65 @@ export function GuestCamera({
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
   const [ready, setReady] = useState(false);
-  const [saved, setSaved] = useState(false);
-  const [count, setCount] = useState<number | null>(null);
-  const [held, setHeld] = useState(false);
+  const [pressed, setPressed] = useState(false);
+  const [thumb, setThumb] = useState("");
+  const [status, setStatus] = useState<SaveStatus>("");
   const [look, setLook] = useState<Look>("normal");
   const videoRef = useRef<HTMLVideoElement>(null);
+  const flashRef = useRef<HTMLDivElement>(null);
   const streamRef = useRef<MediaStream | null>(null);
   const ticket = useRef(0);
-  const shooting = useRef(false);
+  const grabRef = useRef<{ canvas: HTMLCanvasElement; ctx: CanvasRenderingContext2D } | null>(null);
+  const queueRef = useRef<QueuedShot[]>([]);
+  const pendingRef = useRef<Record<string, number>>({});
+  const pumping = useRef(false);
+  const lastShotAt = useRef(0);
+  const fromPointer = useRef(false);
+  const savedTimer = useRef(0);
+  const tokenRef = useRef(token);
+  const personRef = useRef(person);
+  const remainingRef = useRef(remaining);
+  const lookRef = useRef(look);
+  const facingRef = useRef(facing);
+  tokenRef.current = token;
+  personRef.current = person;
+  remainingRef.current = remaining;
+  lookRef.current = look;
+  facingRef.current = facing;
   const filter = LOOKS.find((item) => item.id === look)?.filter ?? "none";
+
+  function pendingFor(nextToken: string, nextPerson: string) {
+    return pendingRef.current[personKey(nextToken, nextPerson)] || 0;
+  }
+
+  function setPending(nextToken: string, nextPerson: string, count: number) {
+    const key = personKey(nextToken, nextPerson);
+    if (count <= 0) delete pendingRef.current[key];
+    else pendingRef.current[key] = count;
+  }
+
+  function availableShots(nextToken = tokenRef.current, nextPerson = personRef.current) {
+    return Math.max(0, remainingRef.current - pendingFor(nextToken, nextPerson));
+  }
+
+  function prepareGrab() {
+    const video = videoRef.current;
+    if (!video || video.videoWidth < 2 || video.videoHeight < 2) return;
+    const nextFilter = LOOKS.find((item) => item.id === lookRef.current)?.filter ?? "none";
+    const current = grabRef.current;
+    const scale = Math.min(1, MAX_EDGE / Math.max(video.videoWidth, video.videoHeight));
+    const width = Math.max(1, Math.round(video.videoWidth * scale));
+    const height = Math.max(1, Math.round(video.videoHeight * scale));
+    if (current && current.canvas.width === width && current.canvas.height === height) {
+      try {
+        current.ctx.filter = nextFilter;
+      } catch {
+        current.ctx.filter = "none";
+      }
+      return;
+    }
+    grabRef.current = prepareCanvas(video.videoWidth, video.videoHeight, nextFilter);
+  }
 
   useEffect(() => {
     const root = document.documentElement;
@@ -132,7 +196,15 @@ export function GuestCamera({
         /* a private browser can still take the photograph */
       }
     }
+    const warn = (event: BeforeUnloadEvent) => {
+      if (!queueRef.current.length && !pumping.current) return;
+      event.preventDefault();
+      event.returnValue = "";
+    };
+    window.addEventListener("beforeunload", warn);
     return () => {
+      window.removeEventListener("beforeunload", warn);
+      window.clearTimeout(savedTimer.current);
       streamRef.current?.getTracks().forEach((track) => track.stop());
     };
   }, [initialToken]);
@@ -149,6 +221,15 @@ export function GuestCamera({
     video.srcObject = stream;
     void video.play().catch(() => {});
   }, [live, facing]);
+
+  useEffect(() => {
+    if (!live || !ready) return;
+    prepareGrab();
+  }, [live, ready, look, facing]);
+
+  useEffect(() => {
+    if (flashRef.current) flashRef.current.hidden = true;
+  }, [live]);
 
   async function openFacing(next: Facing) {
     const mine = ticket.current + 1;
@@ -170,7 +251,10 @@ export function GuestCamera({
   async function refreshRemaining(nextToken: string, nextPerson: string) {
     const res = await fetch(`/api/guest-photos?token=${encodeURIComponent(nextToken)}&person=${encodeURIComponent(nextPerson)}`);
     const data = (await res.json().catch(() => null)) as { remaining?: number } | null;
-    if (res.ok && typeof data?.remaining === "number") setRemaining(data.remaining);
+    if (res.ok && typeof data?.remaining === "number") {
+      remainingRef.current = data.remaining;
+      setRemaining(data.remaining);
+    }
   }
 
   async function findName(event: React.FormEvent) {
@@ -241,52 +325,128 @@ export function GuestCamera({
     void choosePerson(person);
   }
 
-  async function sendBlob(blob: Blob) {
+  async function postShot(shot: QueuedShot) {
+    const blob = await shrinkCanvas(shot.canvas);
+    if (!blob) throw Object.assign(new Error("Could not take that photograph."), { retry: false });
     const body = new FormData();
-    body.set("token", token);
-    body.set("person", person);
-    body.set("name", person);
+    body.set("token", shot.token);
+    body.set("person", shot.person);
+    body.set("name", shot.person);
     body.set("file", blob, "photo.jpg");
-    const res = await fetch("/api/guest-photos", { method: "POST", body });
+    let res: Response;
+    try {
+      res = await fetch("/api/guest-photos", { method: "POST", body });
+    } catch {
+      throw Object.assign(new Error("Could not add that photograph."), { retry: true });
+    }
     const data = (await res.json().catch(() => null)) as { error?: string; remaining?: number } | null;
-    if (!res.ok) throw new Error(data?.error || "Could not add that photograph.");
-    if (typeof data?.remaining === "number") setRemaining(data.remaining);
-    else setRemaining((value) => Math.max(0, value - 1));
-    setSaved(true);
-    window.setTimeout(() => setSaved(false), 1600);
+    if (!res.ok) {
+      throw Object.assign(new Error(data?.error || "Could not add that photograph."), {
+        retry: res.status >= 500,
+        remaining: data?.remaining,
+      });
+    }
+    return data;
   }
 
-  async function shoot() {
-    const video = videoRef.current;
-    if (!video || busy || shooting.current || remaining <= 0) return;
-    shooting.current = true;
-    setBusy(true);
-    setError("");
-    setHeld(false);
+  async function pumpQueue() {
+    if (pumping.current) return;
+    pumping.current = true;
+    setStatus("saving");
+    window.clearTimeout(savedTimer.current);
     try {
-      if (!video.srcObject && streamRef.current) video.srcObject = streamRef.current;
-      if (video.paused) await video.play().catch(() => {});
-      for (const step of [3, 2, 1]) {
-        setCount(step);
-        await wait(1000);
+      while (queueRef.current.length) {
+        const shot = queueRef.current[0];
+        let data: { remaining?: number } | null = null;
+        try {
+          data = await postShot(shot);
+        } catch (first) {
+          const retry = Boolean(first && typeof first === "object" && "retry" in first && (first as { retry?: boolean }).retry);
+          if (!retry) throw first;
+          data = await postShot(shot);
+        }
+        queueRef.current.shift();
+        setPending(shot.token, shot.person, pendingFor(shot.token, shot.person) - 1);
+        if (shot.token === tokenRef.current && shot.person.toLowerCase() === personRef.current.toLowerCase()) {
+          if (typeof data?.remaining === "number") {
+            remainingRef.current = data.remaining;
+            setRemaining(data.remaining);
+          } else {
+            remainingRef.current = Math.max(0, remainingRef.current - 1);
+            setRemaining(remainingRef.current);
+          }
+        }
       }
-      setCount(null);
-      setHeld(true);
-      if (video.videoWidth < 2 || video.videoHeight < 2) {
-        throw new Error("The camera is still starting. Tap the button again.");
-      }
-      const canvas = drawCover(video, video.videoWidth, video.videoHeight, facing === "user", filter);
-      const blob = canvas ? await shrinkCanvas(canvas) : null;
-      if (!blob) throw new Error("Could not take that photograph.");
-      await sendBlob(blob);
+      setStatus("saved");
+      savedTimer.current = window.setTimeout(() => setStatus(""), 1400);
     } catch (err) {
+      const failed = queueRef.current.shift();
+      if (failed) setPending(failed.token, failed.person, pendingFor(failed.token, failed.person) - 1);
+      const leftover = failed && typeof err === "object" && err && "remaining" in err ? (err as { remaining?: number }).remaining : undefined;
+      if (failed && failed.token === tokenRef.current && failed.person.toLowerCase() === personRef.current.toLowerCase() && typeof leftover === "number") {
+        remainingRef.current = leftover;
+        setRemaining(leftover);
+      }
       setError(err instanceof Error ? err.message : "Could not add that photograph.");
+      setStatus("");
+      if (queueRef.current.length) {
+        pumping.current = false;
+        void pumpQueue();
+        return;
+      }
     } finally {
-      setCount(null);
-      setHeld(false);
-      setBusy(false);
-      shooting.current = false;
+      pumping.current = false;
     }
+  }
+
+  function grabShot() {
+    const video = videoRef.current;
+    const now = performance.now();
+    if (!video || !ready || availableShots() <= 0) return;
+    if (now - lastShotAt.current < SHOT_GAP_MS) return;
+    prepareGrab();
+    const prepared = grabRef.current;
+    if (!prepared || video.videoWidth < 2 || video.videoHeight < 2) {
+      setError("The camera is still starting. Tap the button again.");
+      return;
+    }
+    const flash = flashRef.current;
+    if (flash) {
+      flash.hidden = false;
+      window.setTimeout(() => {
+        flash.hidden = true;
+      }, 140);
+    }
+    paintFrame(prepared.ctx, prepared.canvas, video, facingRef.current === "user");
+    const canvas = copyCanvas(prepared.canvas);
+    if (!canvas) {
+      setError("Could not take that photograph.");
+      return;
+    }
+    lastShotAt.current = now;
+    const shotToken = tokenRef.current;
+    const shotPerson = personRef.current;
+    setPending(shotToken, shotPerson, pendingFor(shotToken, shotPerson) + 1);
+    setError("");
+    queueRef.current.push({ canvas, token: shotToken, person: shotPerson });
+    void pumpQueue();
+    window.setTimeout(() => setThumb(canvas.toDataURL("image/jpeg", 0.4)), 0);
+  }
+
+  function onShutterPointerDown(event: React.PointerEvent<HTMLButtonElement>) {
+    if (event.pointerType === "mouse") return;
+    event.preventDefault();
+    fromPointer.current = true;
+    setPressed(true);
+    grabShot();
+  }
+
+  function onShutterClick() {
+    if (fromPointer.current) {
+      fromPointer.current = false;
+      return;
+    }
+    grabShot();
   }
 
   if (!live) {
@@ -357,6 +517,8 @@ export function GuestCamera({
     );
   }
 
+  const left = availableShots();
+
   return (
     <div className="camera-stage">
       <div className="camera-top">
@@ -366,10 +528,11 @@ export function GuestCamera({
           onClick={() => {
             streamRef.current?.getTracks().forEach((track) => track.stop());
             streamRef.current = null;
+            grabRef.current = null;
             setReady(false);
             setLive(false);
             setError("");
-            setCount(null);
+            setThumb("");
           }}
         >
           Change name
@@ -383,11 +546,22 @@ export function GuestCamera({
           autoPlay
           muted
           playsInline
-          onPlaying={() => setReady(true)}
+          onPlaying={() => {
+            setReady(true);
+            prepareGrab();
+          }}
         />
-        {count ? <p className="camera-count">{count}</p> : null}
-        {held ? <p className="camera-saved">Taken. You can move.</p> : null}
-        {saved ? <p className="camera-saved">Saved</p> : null}
+        <div
+          ref={(node) => {
+            flashRef.current = node;
+            if (node && node.dataset.armed !== "1") {
+              node.hidden = true;
+              node.dataset.armed = "1";
+            }
+          }}
+          className="camera-flash"
+          aria-hidden="true"
+        />
       </div>
       <div className="camera-filters" role="group" aria-label="Photograph look">
         {LOOKS.map((item) => (
@@ -396,21 +570,27 @@ export function GuestCamera({
             type="button"
             aria-pressed={look === item.id}
             onClick={() => setLook(item.id)}
-            disabled={busy}
           >
             {item.label}
           </button>
         ))}
       </div>
       <div className="camera-bar">
-        <span className="camera-remaining">
-          {remaining} left
+        <span className="camera-shot-meta">
+          {thumb ? <img className="camera-thumb" src={thumb} alt="" /> : <span className="camera-thumb is-empty" />}
+          <span className="camera-remaining">
+            {left} left
+            {status === "saving" ? " · Saving…" : status === "saved" ? " · Saved" : ""}
+          </span>
         </span>
         <button
           type="button"
-          className="camera-shutter"
-          onClick={() => void shoot()}
-          disabled={busy || remaining <= 0 || !ready}
+          className={pressed ? "camera-shutter is-pressed" : "camera-shutter"}
+          onPointerDown={onShutterPointerDown}
+          onPointerUp={() => setPressed(false)}
+          onPointerCancel={() => setPressed(false)}
+          onClick={onShutterClick}
+          disabled={!ready || left <= 0}
           aria-label="Take a photograph"
         />
         <button
@@ -420,15 +600,12 @@ export function GuestCamera({
             const next = facing === "environment" ? "user" : "environment";
             void openFacing(next).catch(() => setError("Could not switch the camera."));
           }}
-          disabled={busy}
           aria-label="Switch camera"
         >
           Flip
         </button>
       </div>
-      <p className="camera-byline">
-        {count ? "Hold still." : `Taken by ${person}`}
-      </p>
+      <p className="camera-byline">Taken by {person}</p>
       {error ? (
         <p className="camera-error" role="alert">
           {error}
