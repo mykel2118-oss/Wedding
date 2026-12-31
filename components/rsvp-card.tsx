@@ -202,7 +202,7 @@ export function RsvpCard({
               </ul>
               <div className="rsvp-actions">
                 <button className="button" type="submit" disabled={busy}>
-                  {busy ? "Saving" : done ? "Save changes" : "Send reply"}
+                  {busy ? "Saving" : done ? "Save changes" : "Send RSVP"}
                 </button>
                 {done ? (
                   <button

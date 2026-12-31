@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useLayoutEffect, useState } from "react";
+import { GUEST_SEATING } from "@/lib/guest-seating";
 import { MARK } from "@/lib/mark";
 
 function withGuest(path: string, guest: string) {
@@ -36,9 +37,11 @@ export function Header({ owner = false }: { owner?: boolean }) {
         <Link href={withGuest("/#gallery", guest)}>Gallery</Link>
         <Link href={withGuest("/guests", guest)}>Guest photos</Link>
         <Link href={withGuest("/#venue", guest)}>Ceremony & reception</Link>
-        <Link href={withGuest("/seats", guest)} aria-current={pathname === "/seats" ? "page" : undefined}>
-          Seating
-        </Link>
+        {GUEST_SEATING ? (
+          <Link href={withGuest("/seats", guest)} aria-current={pathname === "/seats" ? "page" : undefined}>
+            Seating
+          </Link>
+        ) : null}
         <Link href={withGuest("/#rsvp", guest)}>RSVP</Link>
         {owner ? <Link href="/library#seating">Edit seating</Link> : null}
       </nav>
