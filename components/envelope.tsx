@@ -3,6 +3,7 @@
 import { useLayoutEffect, useState } from "react";
 import { playBannerFilm } from "@/components/banner-picture";
 import { startInvitationMusic } from "@/components/invitation-music";
+import { MARK, WEDDING_LABEL, WEDDING_PLACE } from "@/lib/mark";
 
 const OPEN_MS = 2700;
 const HANDOFF_MS = 520;
@@ -72,6 +73,13 @@ export function Envelope() {
             <img src="/envelope/mobile.jpg?v=6" alt="" />
           </span>
         </span>
+        <span className="envelope-photo-plate" aria-hidden="true">
+          <span className="envelope-photo-kicker">You are invited</span>
+          <span className="envelope-photo-names">{MARK}</span>
+          <span className="envelope-photo-date">
+            {WEDDING_LABEL} · {WEDDING_PLACE}
+          </span>
+        </span>
         <span className="envelope-photo-hint">tap to open</span>
       </button>
       <div className="envelope-stage">
@@ -83,6 +91,10 @@ export function Envelope() {
         </svg>
         <div className="envelope-light" aria-hidden="true" />
         <p className="envelope-kicker">You are invited</p>
+        <p className="envelope-names">{MARK}</p>
+        <p className="envelope-date">
+          {WEDDING_LABEL} · {WEDDING_PLACE}
+        </p>
         <div className="envelope-mail">
           <div className="envelope-slot">
             <div className="envelope-card">

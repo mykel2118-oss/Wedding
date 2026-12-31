@@ -109,23 +109,44 @@ export default async function HomePage({ searchParams }: { searchParams: Promise
   return (
     <main>
       <section className="hero wrap-wide">
+        <figure className="hero-photo">
+          {hero.kind === "video" ? (
+            <BannerPicture
+              src={hero.src}
+              still={hero.poster ?? null}
+              alt={hero.caption || "Ying and Kel"}
+              width={hero.width}
+              height={hero.height}
+            />
+          ) : (
+            <img
+              src={hero.src}
+              alt={hero.caption || "Ying and Kel"}
+              width={hero.width ?? undefined}
+              height={hero.height ?? undefined}
+            />
+          )}
+          <figcaption className="hero-photo-plate">
+            <p className="eyebrow">The wedding of</p>
+            <h1 className="hero-title">
+              Ying <span className="amp">&</span> kel
+            </h1>
+            <p className="when">
+              <span>{WEDDING_WEEKDAY}</span>
+              <span className="when-dot" aria-hidden="true">
+                ·
+              </span>
+              <span>{WEDDING_LABEL}</span>
+              <span className="when-dot" aria-hidden="true">
+                ·
+              </span>
+              <span>{WEDDING_PLACE}</span>
+            </p>
+            {hero.caption ? <p className="hero-photo-line">{hero.caption}</p> : null}
+          </figcaption>
+        </figure>
         <div className="hero-copy">
-          <p className="eyebrow">The wedding of</p>
-          <h1 className="hero-title">
-            Ying <span className="amp">&</span> kel
-          </h1>
           <Countdown />
-          <p className="when">
-            <span>{WEDDING_WEEKDAY}</span>
-            <span className="when-dot" aria-hidden="true">
-              ·
-            </span>
-            <span>{WEDDING_LABEL}</span>
-            <span className="when-dot" aria-hidden="true">
-              ·
-            </span>
-            <span>{WEDDING_PLACE}</span>
-          </p>
           <RsvpCard
             token={guest ? token : parsed && parsed.party.length ? token : null}
             name={guest?.name ?? parsed?.name ?? null}
@@ -157,25 +178,6 @@ export default async function HomePage({ searchParams }: { searchParams: Promise
           ) : null}
           <p className="lede">A private book of dating, the long middle, and the evening that became an engagement.</p>
         </div>
-        <figure className="hero-photo">
-          {hero.kind === "video" ? (
-            <BannerPicture
-              src={hero.src}
-              still={hero.poster ?? null}
-              alt={hero.caption || "Ying and Kel"}
-              width={hero.width}
-              height={hero.height}
-            />
-          ) : (
-            <img
-              src={hero.src}
-              alt={hero.caption || "Ying and Kel"}
-              width={hero.width ?? undefined}
-              height={hero.height ?? undefined}
-            />
-          )}
-          {hero.caption ? <figcaption>{hero.caption}</figcaption> : null}
-        </figure>
       </section>
 
       {home.dressCode ? (
@@ -257,11 +259,9 @@ export default async function HomePage({ searchParams }: { searchParams: Promise
             <div>
               <h2>Photographs</h2>
               <p className="section-note">
-                {photos.length > 3
-                  ? "Three in each row. One row moves to the right, the next to the left. Open any of them."
-                  : photos.length === 1
-                    ? "One photograph. Open it."
-                    : `${photos.length} photographs. Open any of them.`}
+                {photos.length === 1
+                  ? "One photograph. Open it."
+                  : "Drag through the photographs. Open any of them."}
               </p>
             </div>
           </header>
