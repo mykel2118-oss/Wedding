@@ -1,6 +1,6 @@
 "use client";
 
-import { useLayoutEffect, useRef, useState } from "react";
+import { useLayoutEffect, useState } from "react";
 import { playBannerFilm } from "@/components/banner-picture";
 import { startInvitationMusic } from "@/components/invitation-music";
 
@@ -9,7 +9,6 @@ const HANDOFF_MS = 520;
 
 export function Envelope() {
   const [phase, setPhase] = useState<"closed" | "opening" | "revealing" | "gone">("closed");
-  const objectRef = useRef<HTMLSpanElement>(null);
 
   useLayoutEffect(() => {
     const root = document.documentElement;
@@ -46,74 +45,34 @@ export function Envelope() {
     .filter(Boolean)
     .join(" ");
 
-  function tilt(clientX: number, clientY: number) {
-    const object = objectRef.current;
-    if (!object || phase !== "closed") return;
-    const box = object.getBoundingClientRect();
-    const x = (clientX - box.left) / Math.max(1, box.width) - 0.5;
-    const y = (clientY - box.top) / Math.max(1, box.height) - 0.5;
-    object.style.setProperty("--tilt-x", `${(-y * 8).toFixed(2)}deg`);
-    object.style.setProperty("--tilt-y", `${(x * 12).toFixed(2)}deg`);
-    object.classList.add("is-held");
-  }
-
-  function rest() {
-    const object = objectRef.current;
-    if (!object) return;
-    object.style.setProperty("--tilt-x", "0deg");
-    object.style.setProperty("--tilt-y", "0deg");
-    object.classList.remove("is-held");
-  }
-
   return (
     <div className={className} role="dialog" aria-label="You are invited">
-      <button
-        type="button"
-        className="envelope-photo"
-        onClick={open}
-        aria-label="Open the invitation"
-        onPointerMove={(event) => tilt(event.clientX, event.clientY)}
-        onPointerDown={(event) => tilt(event.clientX, event.clientY)}
-        onPointerUp={rest}
-        onPointerLeave={rest}
-        onPointerCancel={rest}
-      >
+      <button type="button" className="envelope-photo" onClick={open} aria-label="Open the invitation">
         <svg className="envelope-photo-defs" aria-hidden="true">
           <clipPath id="envelope-pocket-clip" clipPathUnits="objectBoundingBox">
             <path fillRule="evenodd" d="M0 0 H1 V1 H0 Z M0 0 L0.5 0.5 L1 0 Z" />
           </clipPath>
         </svg>
-        <span className="envelope-photo-stage">
-          <span className="envelope-photo-floor" aria-hidden="true" />
-          <span className="envelope-photo-object" ref={objectRef}>
-            <span className="envelope-photo-back" aria-hidden="true" />
-            <span className="envelope-photo-spine envelope-photo-spine-left" aria-hidden="true" />
-            <span className="envelope-photo-spine envelope-photo-spine-right" aria-hidden="true" />
-            <span className="envelope-photo-spine envelope-photo-spine-bottom" aria-hidden="true" />
-            <span className="envelope-photo-face">
-              <span className="envelope-photo-lining" aria-hidden="true">
-                <img src="/envelope/pocket.jpg?v=5" alt="" />
-              </span>
-              <span className="envelope-photo-paper-window" aria-hidden="true">
-                <span className="envelope-photo-paper">
-                  <span>You are invited</span>
-                </span>
-              </span>
-              <span className="envelope-photo-sheet envelope-photo-pocket" aria-hidden="true">
-                <img src="/envelope/pocket.jpg?v=5" alt="" />
-              </span>
-              <span className="envelope-photo-sheet envelope-photo-flap" aria-hidden="true">
-                <span className="envelope-photo-flap-paper">
-                  <img src="/envelope/mobile.jpg?v=6" alt="" />
-                </span>
-                <span className="envelope-photo-seal">
-                  <img src="/envelope/mobile.jpg?v=6" alt="" />
-                </span>
-              </span>
-              <span className="envelope-photo-hint">tap to open</span>
-            </span>
+        <span className="envelope-photo-lining" aria-hidden="true">
+          <img src="/envelope/pocket.jpg?v=5" alt="" />
+        </span>
+        <span className="envelope-photo-paper-window" aria-hidden="true">
+          <span className="envelope-photo-paper">
+            <span>You are invited</span>
           </span>
         </span>
+        <span className="envelope-photo-sheet envelope-photo-pocket" aria-hidden="true">
+          <img src="/envelope/pocket.jpg?v=5" alt="" />
+        </span>
+        <span className="envelope-photo-sheet envelope-photo-flap" aria-hidden="true">
+          <span className="envelope-photo-flap-paper">
+            <img src="/envelope/mobile.jpg?v=6" alt="" />
+          </span>
+          <span className="envelope-photo-seal">
+            <img src="/envelope/mobile.jpg?v=6" alt="" />
+          </span>
+        </span>
+        <span className="envelope-photo-hint">tap to open</span>
       </button>
       <div className="envelope-stage">
         <svg className="envelope-vines envelope-vines-left" viewBox="0 0 160 800" aria-hidden="true">

@@ -2042,10 +2042,6 @@ html { scroll-padding-top: 78px; }
 }
 .nav a { letter-spacing: 0.18em; }
 
-.envelope-photo-plate,
-.envelope-names,
-.envelope-date { display: none !important; }
-
 .hero {
   width: 100%;
   padding: 0;
@@ -2225,139 +2221,6 @@ html { scroll-padding-top: 78px; }
   .nav { width: 100%; justify-content: space-between; }
   .nav a { font-size: 0.62rem; letter-spacing: 0.12em; padding: 0.4rem 0; }
 
-  .envelope {
-    overflow: hidden;
-    background:
-      radial-gradient(120% 70% at 50% 18%, rgba(255, 248, 238, 0.55), transparent 46%),
-      linear-gradient(180deg, #f4eadc 0%, #e7d3b6 100%);
-  }
-  .envelope-photo {
-    display: grid;
-    place-items: center;
-    overflow: visible;
-    background: transparent;
-    perspective: 860px;
-    perspective-origin: 50% 42%;
-    transform-style: preserve-3d;
-    -webkit-transform-style: preserve-3d;
-    touch-action: none;
-  }
-  .envelope-photo-stage {
-    position: relative;
-    display: grid;
-    place-items: center;
-    width: min(86vw, 360px);
-    height: min(128vw, 76svh);
-    transform-style: preserve-3d;
-    -webkit-transform-style: preserve-3d;
-  }
-  .envelope-photo-floor {
-    position: absolute;
-    left: -4%;
-    right: -8%;
-    bottom: -6%;
-    height: 22%;
-    border-radius: 50%;
-    background: radial-gradient(closest-side, rgba(52, 32, 16, 0.5), rgba(52, 32, 16, 0.16) 56%, transparent 74%);
-    transform: rotateX(74deg) translateZ(-48px);
-    pointer-events: none;
-  }
-  .envelope-photo-object {
-    --tilt-x: 0deg;
-    --tilt-y: 0deg;
-    position: relative;
-    display: block;
-    width: 100%;
-    height: 100%;
-    transform-style: preserve-3d;
-    -webkit-transform-style: preserve-3d;
-    transform: rotateX(calc(18deg + var(--tilt-x))) rotateY(calc(-28deg + var(--tilt-y))) rotateZ(-5deg);
-    animation: envelope-idle 7.5s ease-in-out infinite;
-  }
-  .envelope-photo-object.is-held { animation: none; }
-  .envelope.is-opening .envelope-photo-object,
-  .envelope.is-revealing .envelope-photo-object {
-    animation: none;
-    transform: rotateX(6deg) rotateY(-10deg);
-  }
-  .envelope-photo-back {
-    position: absolute;
-    inset: 2% 1% 3%;
-    border-radius: 4px;
-    background:
-      linear-gradient(180deg, rgba(255, 250, 243, 0.55), transparent 28%),
-      linear-gradient(180deg, #f4eadc, #d7bc94);
-    transform: translate3d(8px, 12px, -40px) rotateZ(4deg);
-    box-shadow: 0 18px 28px rgba(38, 29, 24, 0.18);
-    pointer-events: none;
-  }
-  .envelope-photo-face {
-    position: absolute;
-    inset: 0;
-    overflow: hidden;
-    border-radius: 3px;
-    transform: translateZ(22px);
-    background: #cbb48a;
-    box-shadow:
-      inset 0 1px 0 rgba(255, 248, 236, 0.45),
-      0 0 0 1px rgba(90, 62, 36, 0.22),
-      22px 32px 42px rgba(38, 29, 24, 0.32);
-  }
-  .envelope-photo-face::after {
-    content: "";
-    position: absolute;
-    inset: 0;
-    z-index: 6;
-    pointer-events: none;
-    background: linear-gradient(115deg, rgba(255, 248, 236, 0.28) 0%, rgba(255, 248, 236, 0) 34%, rgba(70, 42, 22, 0.16) 100%);
-  }
-  .envelope-photo-spine {
-    position: absolute;
-    pointer-events: none;
-  }
-  .envelope-photo-spine-left {
-    top: 0;
-    bottom: 0;
-    left: 0;
-    width: 28px;
-    transform-origin: left center;
-    transform: rotateY(-90deg) translateZ(22px);
-    background: linear-gradient(90deg, #6f4e2c, #c9a97a 55%, #ead7b4);
-  }
-  .envelope-photo-spine-right {
-    top: 0;
-    bottom: 0;
-    left: 100%;
-    width: 28px;
-    transform-origin: left center;
-    transform: rotateY(90deg);
-    background: linear-gradient(90deg, #ead7b4, #c9a97a 45%, #6f4e2c);
-  }
-  .envelope-photo-spine-bottom {
-    left: 0;
-    right: 0;
-    bottom: 0;
-    height: 28px;
-    transform-origin: center bottom;
-    transform: rotateX(90deg) translateZ(22px);
-    background: linear-gradient(#dcc49a, #6f4e2c);
-  }
-  .envelope-photo-face .envelope-photo-lining,
-  .envelope-photo-face .envelope-photo-sheet,
-  .envelope-photo-face .envelope-photo-flap-paper,
-  .envelope-photo-face .envelope-photo-seal,
-  .envelope-photo-face .envelope-photo-paper-window {
-    position: absolute;
-    inset: 0;
-  }
-  .envelope-photo-hint {
-    top: auto;
-    bottom: 10%;
-  }
-  .envelope-photo-seal {
-    filter: drop-shadow(0 8px 10px rgba(70, 22, 18, 0.32));
-  }
-
   .hero-photo { height: min(68svh, 640px); }
   .hero-photo-plate { padding: 4.2rem 1.1rem 1.15rem; }
   .hero-photo-plate .when {
@@ -2451,17 +2314,10 @@ html { scroll-padding-top: 78px; }
   transform-style: preserve-3d;
 }
 
-@keyframes envelope-idle {
-  0%, 100% { transform: rotateX(calc(18deg + var(--tilt-x))) rotateY(calc(-28deg + var(--tilt-y))) rotateZ(-5deg); }
-  50% { transform: rotateX(calc(15deg + var(--tilt-x))) rotateY(calc(-22deg + var(--tilt-y))) rotateZ(-3deg); }
-}
-
 @media (prefers-reduced-motion: reduce) {
   .lookbook-card,
-  .envelope-photo-object,
   .lookbook-open,
   .chapter-photo,
   .venue-photos img,
   .rsvp-card { animation: none; transition: none; }
 }
-html.reduce-motion .envelope-photo-object { animation: none; }
