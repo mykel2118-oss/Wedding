@@ -53,26 +53,38 @@ export function Envelope() {
             <path fillRule="evenodd" d="M0 0 H1 V1 H0 Z M0 0 L0.5 0.5 L1 0 Z" />
           </clipPath>
         </svg>
-        <span className="envelope-photo-lining" aria-hidden="true">
-          <img src="/envelope/pocket.jpg?v=5" alt="" />
-        </span>
-        <span className="envelope-photo-paper-window" aria-hidden="true">
-          <span className="envelope-photo-paper">
-            <span>You are invited</span>
+        <span className="envelope-photo-stage">
+          <span className="envelope-photo-floor" aria-hidden="true" />
+          <span className="envelope-photo-object">
+            <span className="envelope-photo-stack envelope-photo-stack-back" aria-hidden="true" />
+            <span className="envelope-photo-stack envelope-photo-stack-mid" aria-hidden="true" />
+            <span className="envelope-photo-spine envelope-photo-spine-left" aria-hidden="true" />
+            <span className="envelope-photo-spine envelope-photo-spine-right" aria-hidden="true" />
+            <span className="envelope-photo-spine envelope-photo-spine-bottom" aria-hidden="true" />
+            <span className="envelope-photo-face">
+              <span className="envelope-photo-lining" aria-hidden="true">
+                <img src="/envelope/pocket.jpg?v=5" alt="" />
+              </span>
+              <span className="envelope-photo-paper-window" aria-hidden="true">
+                <span className="envelope-photo-paper">
+                  <span>You are invited</span>
+                </span>
+              </span>
+              <span className="envelope-photo-sheet envelope-photo-pocket" aria-hidden="true">
+                <img src="/envelope/pocket.jpg?v=5" alt="" />
+              </span>
+              <span className="envelope-photo-sheet envelope-photo-flap" aria-hidden="true">
+                <span className="envelope-photo-flap-paper">
+                  <img src="/envelope/mobile.jpg?v=6" alt="" />
+                </span>
+                <span className="envelope-photo-seal">
+                  <img src="/envelope/mobile.jpg?v=6" alt="" />
+                </span>
+              </span>
+              <span className="envelope-photo-hint">tap to open</span>
+            </span>
           </span>
         </span>
-        <span className="envelope-photo-sheet envelope-photo-pocket" aria-hidden="true">
-          <img src="/envelope/pocket.jpg?v=5" alt="" />
-        </span>
-        <span className="envelope-photo-sheet envelope-photo-flap" aria-hidden="true">
-          <span className="envelope-photo-flap-paper">
-            <img src="/envelope/mobile.jpg?v=6" alt="" />
-          </span>
-          <span className="envelope-photo-seal">
-            <img src="/envelope/mobile.jpg?v=6" alt="" />
-          </span>
-        </span>
-        <span className="envelope-photo-hint">tap to open</span>
       </button>
       <div className="envelope-stage">
         <svg className="envelope-vines envelope-vines-left" viewBox="0 0 160 800" aria-hidden="true">
