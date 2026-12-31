@@ -2022,3 +2022,302 @@ html.reduce-motion .rsvp-card { animation: none; }
   .seat-controls button[aria-label] { flex: 1 1 calc(50% - 8px); }
   .seat-save .button { width: 100%; }
 }
+
+/* Redesign: cinematic invitation. Same photographs, envelope, and background. */
+html, body { overflow-x: clip; }
+html { scroll-padding-top: 78px; }
+
+.site-header {
+  padding: 8px var(--gutter) 6px;
+  gap: 8px 18px;
+}
+.site-header::before {
+  background: rgba(246, 240, 230, 0.88);
+  backdrop-filter: blur(18px);
+}
+.brand {
+  font-size: clamp(1.55rem, 3vw, 2.1rem);
+  line-height: 1.35;
+  padding: 0.04em 0.4em 0.08em 0.04em;
+}
+.nav a { letter-spacing: 0.18em; }
+
+.hero {
+  width: 100%;
+  padding: 0;
+  gap: 0;
+}
+.hero-photo {
+  order: 0;
+  width: 100%;
+  height: min(78svh, 760px);
+  margin: 0;
+  border-radius: 0;
+  overflow: hidden;
+  background: #1a1410;
+}
+.hero-frame {
+  position: absolute;
+  inset: 0;
+  height: 100%;
+  aspect-ratio: auto !important;
+}
+.hero-frame video,
+.hero-frame .hero-still,
+.hero-photo img,
+.hero-photo video {
+  width: 100%;
+  height: 100%;
+  max-height: none;
+  object-fit: cover;
+  object-position: center 28%;
+  border-radius: 0;
+}
+.hero-photo-plate {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 2;
+  margin: 0;
+  padding: 5.5rem 1.25rem 2.1rem;
+  background: linear-gradient(180deg, rgba(18, 12, 10, 0) 0%, rgba(18, 12, 10, 0.42) 42%, rgba(18, 12, 10, 0.78) 100%);
+  color: #f8f1e6;
+  line-height: 1.2;
+}
+.hero-photo-plate .eyebrow,
+.hero-photo-plate .when,
+.hero-photo-plate .when-dot { color: rgba(248, 241, 230, 0.82); }
+.hero-photo-plate .hero-title {
+  margin: 0.2rem 0 0;
+  color: #fffaf3;
+  font-size: clamp(3.4rem, 14vw, 6.4rem);
+  line-height: 0.92;
+  text-shadow: 0 12px 28px rgba(0, 0, 0, 0.35);
+}
+.hero-photo-plate .amp { color: #e4c48a; }
+.hero-photo-plate .when {
+  margin-top: 0.7rem;
+  letter-spacing: 0.12em;
+}
+.hero-photo-line {
+  margin: 0.45rem 0 0;
+  font-style: italic;
+  font-size: 1.15rem;
+  color: rgba(248, 241, 230, 0.88);
+}
+.hero-copy {
+  width: min(720px, calc(100% - 28px));
+  margin: -18px auto 0;
+  position: relative;
+  z-index: 2;
+  border-radius: 22px 22px 8px 8px;
+  background: rgba(255, 250, 243, 0.94);
+  box-shadow: 0 18px 40px rgba(38, 29, 24, 0.12);
+  padding: 1.15rem 1.15rem 1.35rem;
+}
+.countdown { justify-content: space-between; }
+.tick { min-width: 0; flex: 1; padding: 0 0.45rem; }
+.tick b { font-size: clamp(2rem, 8vw, 3.1rem); }
+.rsvp-card {
+  max-width: none;
+  background: #fffaf3;
+}
+.lede { font-size: 1.15rem; }
+
+.chapter,
+.gallery-section,
+.films,
+.detail-band,
+.section-head,
+.site-footer,
+.gate-card,
+.desk-page {
+  background: rgba(255, 250, 243, 0.94);
+}
+.chapter {
+  border-radius: 8px;
+  box-shadow: 0 16px 36px rgba(38, 29, 24, 0.1);
+}
+.chapter-photo img,
+.chapter-photo video { border-radius: 4px; }
+.gallery-section,
+.films { border-radius: 8px; }
+
+.lookbook { margin-top: 0.4rem; }
+.lookbook-stage {
+  position: relative;
+  height: min(68svh, 560px);
+  perspective: 980px;
+  perspective-origin: 50% 46%;
+  transform-style: preserve-3d;
+  touch-action: pan-y;
+  overflow: hidden;
+  outline: none;
+}
+.lookbook-card {
+  position: absolute;
+  left: 12%;
+  right: 12%;
+  top: 6%;
+  bottom: 8%;
+  margin: 0;
+  opacity: 0;
+  transform-origin: center center;
+  will-change: transform, opacity;
+}
+.lookbook-card:first-child { opacity: 1; }
+.lookbook-open {
+  --look-x: 0deg;
+  --look-y: 0deg;
+  display: block;
+  width: 100%;
+  height: 100%;
+  padding: 0;
+  border: 0;
+  background: #efe4d4;
+  box-shadow: 0 22px 40px rgba(38, 29, 24, 0.22);
+  cursor: pointer;
+  transform: perspective(720px) rotateX(var(--look-x)) rotateY(var(--look-y));
+}
+.lookbook-open img,
+.lookbook-open video {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.lookbook-bar {
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  align-items: center;
+  gap: 0.6rem;
+  padding: 0.35rem 0.2rem 0.2rem;
+}
+.lookbook-meta {
+  margin: 0;
+  text-align: center;
+  font-family: var(--font-ui), sans-serif;
+  font-size: 0.72rem;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: var(--espresso-soft);
+}
+.lookbook-meta em {
+  display: block;
+  margin-top: 0.25rem;
+  font-family: var(--font-serif), Georgia, serif;
+  font-style: italic;
+  font-size: 1.05rem;
+  letter-spacing: 0;
+  text-transform: none;
+  color: var(--espresso);
+}
+
+@media (max-width: 860px) {
+  html { scroll-padding-top: 118px; }
+  .site-header { padding-top: 10px; padding-bottom: 8px; }
+  .brand { font-size: clamp(1.45rem, 7vw, 1.85rem); }
+  .nav { width: 100%; justify-content: space-between; }
+  .nav a { font-size: 0.62rem; letter-spacing: 0.12em; padding: 0.4rem 0; }
+
+  .hero-photo { height: min(68svh, 640px); }
+  .hero-photo-plate { padding: 4.2rem 1.1rem 1.15rem; }
+  .hero-photo-plate .when {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.2rem 0.45rem;
+    font-size: 0.68rem;
+  }
+  .hero-copy {
+    width: calc(100% - 20px);
+    margin-top: 16px;
+    padding: 0.95rem 1rem 1.15rem;
+  }
+  .countdown {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+  .tick {
+    min-width: 0;
+    padding: 0 0.25rem;
+    text-align: center;
+  }
+  .tick b { font-size: 1.65rem; }
+  .countdown-note { margin-top: 0.45rem; }
+  .hero { padding-bottom: 0.6rem; }
+  .chapter { padding: 10px; }
+  .chapter-copy h3 { font-size: clamp(2rem, 9vw, 2.6rem); }
+  .lookbook-stage { height: min(62svh, 520px); }
+  .lookbook-card { left: 14%; right: 14%; }
+}
+
+@media (min-width: 861px) {
+  .hero {
+    width: min(1120px, calc(100% - 2 * var(--gutter)));
+    margin-inline: auto;
+    padding-top: 18px;
+  }
+  .hero-photo {
+    height: min(74vh, 760px);
+    border-radius: 8px 8px 0 0;
+  }
+  .hero-copy {
+    width: 100%;
+    margin-top: 0;
+    border-radius: 0 0 8px 8px;
+  }
+}
+
+.music-pause {
+  top: max(12px, env(safe-area-inset-top));
+  right: 12px;
+  bottom: auto;
+  z-index: 35;
+}
+.music-pause button {
+  background: rgba(255, 250, 243, 0.92);
+}
+
+.lookbook-open,
+.chapter-photo,
+.venue-photos img,
+.rsvp-card {
+  transition: transform 0.35s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.35s ease;
+}
+.lookbook-stage.is-held .lookbook-card.is-front .lookbook-open,
+.lookbook-open:active {
+  transform: perspective(720px) rotateX(var(--look-x)) rotateY(var(--look-y)) translateY(-8px) scale(1.015);
+  box-shadow: 0 28px 46px rgba(38, 29, 24, 0.28);
+}
+.chapter-photo:active,
+.venue-photos img:active,
+.rsvp-card:active {
+  transform: translateY(-4px);
+}
+@media (hover: hover) and (pointer: fine) {
+  .lookbook-card.is-front .lookbook-open:hover {
+    transform: perspective(720px) rotateX(var(--look-x)) rotateY(var(--look-y)) translateY(-8px);
+    box-shadow: 0 24px 40px rgba(38, 29, 24, 0.22);
+  }
+  .chapter-photo:hover,
+  .venue-photos img:hover {
+    transform: translateY(-8px) rotateX(3deg);
+    box-shadow: 0 24px 40px rgba(38, 29, 24, 0.22);
+  }
+  .rsvp-card:hover {
+    transform: translateY(-3px);
+  }
+}
+.chapter-photo,
+.venue-photos img {
+  transform-style: preserve-3d;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .lookbook-card,
+  .lookbook-open,
+  .chapter-photo,
+  .venue-photos img,
+  .rsvp-card { animation: none; transition: none; }
+}
