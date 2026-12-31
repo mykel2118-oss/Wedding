@@ -261,7 +261,7 @@ export default async function HomePage({ searchParams }: { searchParams: Promise
               <p className="section-note">
                 {photos.length === 1
                   ? "One photograph. Open it."
-                  : "Drag through the photographs. Open any of them."}
+                  : "Swipe through the photographs. Open any of them."}
               </p>
             </div>
           </header>
@@ -281,7 +281,7 @@ export default async function HomePage({ searchParams }: { searchParams: Promise
               </header>
               <p className="detail-copy">{home.address}</p>
               <div className="venue-photos">
-                <img src="/venue/inside.jpg" alt="Inside the venue" />
+                <img src="/venue/inside.jpg?v=hall" alt="Inside the reception hall" />
                 <img src="/venue/outside.jpg" alt="The front of the venue" />
               </div>
               <a
